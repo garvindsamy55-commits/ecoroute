@@ -1,5 +1,9 @@
 # EcoRoute: Energy-Aware Robot Navigation
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-EcoRoute%203D%20Simulator-10B981?style=for-the-badge&logo=vercel&logoColor=white)](https://eco-route-m5fs.vercel.app)
+
+> **🚀 Live 3D Isometric Simulator:** [https://eco-route-m5fs.vercel.app](https://eco-route-m5fs.vercel.app)
+
 An intelligent navigation framework for autonomous mobile robots (AMRs) operating in warehouse environments, designed for the subject **Artificial Intelligence for Robotics**.
 
 ---

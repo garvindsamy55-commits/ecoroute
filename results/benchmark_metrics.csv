@@ -1,0 +1,5 @@
+mission,layout,grid_size,astar_distance,astar_turns,astar_energy,astar_time_ms,eco_distance,eco_turns,eco_energy,eco_time_ms,energy_savings_pct,turn_reduction
+Small Depot Benchmark,small_depot,12x12,18.0,1,30.6,0.678699987474829,18.0,1,28.1,1.0850999969989061,8.17,0
+Standard Fulfillment Aisles,standard_aisles,24x18,36.0,1,53.4,1.0440000041853637,36.0,1,50.9,8.478999996441416,4.68,0
+Dense Staggered Pods,cluttered_maze,20x20,34.0,1,45.0,2.2846000065328553,34.0,2,45.0,2.4524000036763027,0.0,-1
+Narrow Bottleneck Dilemma,narrow_bottleneck,22x14,26.0,3,51.2,1.0815999994520098,26.0,3,44.9,8.79469999927096,12.3,0

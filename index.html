@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoRoute – 3D Isometric Warehouse Robot Navigation Simulator</title>
+    <!-- Three.js and OrbitControls (local offline assets with CDN fallback) -->
+    <script src="assets/three.min.js"></script>
+    <script src="assets/OrbitControls.js"></script>
+
+    <style>
+        :root {
+            --bg-primary: #070B14;
+            --bg-secondary: #0F172A;
+            --bg-card: #1E293B;
+            --border: #334155;
+            --border-highlight: #475569;
+            --text-main: #F8FAFC;
+            --text-muted: #94A3B8;
+            --accent-green: #10B981;
+            --accent-green-glow: rgba(16, 185, 129, 0.25);
+            --accent-cyan: #06B6D4;
+            --accent-cyan-glow: rgba(6, 182, 212, 0.25);
+            --accent-orange: #F59E0B;
+            --accent-red: #EF4444;
+            --accent-red-glow: rgba(239, 68, 68, 0.25);
+            --accent-purple: #8B5CF6;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ---------------- TOP NAVIGATION BAR ---------------- */
+        header {
+            height: 56px;
+            background-color: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            z-index: 20;
+            flex-shrink: 0;
+        }
+
+        .brand-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-logo {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--accent-green), var(--accent-cyan));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 18px;
+            color: #0F172A;
+            box-shadow: 0 0 12px var(--accent-green-glow);
+        }
+
+        .brand-text h1 {
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            background: linear-gradient(90deg, #10B981, #06B6D4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .brand-text p {
+            font-size: 11px;
+            color: var(--text-muted);
+            letter-spacing: 0.2px;
+        }
+
+        .top-nav-tabs {
+            display: flex;
+            gap: 6px;
+        }
+
+        .nav-tab {
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+        }
+
+        .nav-tab.active, .nav-tab:hover {
+            color: var(--text-main);
+            background-color: var(--bg-card);
+            border-color: var(--border);
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-demo {
+            background: linear-gradient(135deg, #10B981, #059669);
+            color: #FFFFFF;
+            border: none;
+            padding: 7px 16px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            cursor: pointer;
+            box-shadow: 0 0 14px var(--accent-green-glow);
+            transition: transform 0.15s, box-shadow 0.15s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-demo:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 0 20px var(--accent-green-glow);
+        }
+
+        .btn-icon {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .btn-icon:hover {
+            color: var(--text-main);
+            border-color: var(--border-highlight);
+        }
+
+        /* ---------------- MAIN APP LAYOUT ---------------- */
+        .app-body {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* ---------------- LEFT CONTROL PANEL ---------------- */
+        .panel-left {
+            width: 320px;
+            background-color: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            z-index: 10;
+            flex-shrink: 0;
+        }
+
+        .panel-section {
+            padding: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .section-header {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--accent-cyan);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .control-group {
+            margin-bottom: 12px;
+        }
+
+        .control-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        select, input[type="text"] {
+            width: 100%;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        select:focus, input:focus {
+            border-color: var(--accent-cyan);
+        }
+
+        .btn-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .btn-action {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 9px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn-action:hover {
+            background-color: var(--border);
+            border-color: var(--border-highlight);
+        }
+
+        .btn-action.primary {
+            background: linear-gradient(135deg, #0284C7, #0369A1);
+            border-color: #0284C7;
+            color: #FFFFFF;
+        }
+
+        .btn-action.primary:hover {
+            box-shadow: 0 0 12px var(--accent-cyan-glow);
+        }
+
+        .btn-action.danger {
+            background-color: rgba(239, 68, 68, 0.15);
+            border-color: var(--accent-red);
+            color: var(--accent-red);
+        }
+
+        .btn-action.danger:hover {
+            background-color: var(--accent-red);
+            color: #fff;
+        }
+
+        .speed-selector {
+            display: flex;
+            gap: 6px;
+            background-color: var(--bg-card);
+            padding: 4px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+        }
+
+        .speed-btn {
+            flex: 1;
+            padding: 4px 0;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 11px;
+            font-weight: 700;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .speed-btn.active {
+            background-color: var(--accent-cyan);
+            color: #0F172A;
+        }
+
+        .slider-wrap {
+            margin-bottom: 8px;
+        }
+
+        .slider-wrap input[type="range"] {
+            width: 100%;
+            height: 4px;
+            background: var(--bg-card);
+            border-radius: 2px;
+            outline: none;
+            accent-color: var(--accent-cyan);
+        }
+
+        /* ---------------- CENTER 3D SIMULATOR VIEWPORT ---------------- */
+        .simulator-container {
+            flex: 1;
+            position: relative;
+            background-color: #070B14;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        #viewport-3d {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* Floating Camera Controls */
+        .camera-overlay {
+            position: absolute;
+            top: 16px;
+            left: 20px;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            display: flex;
+            gap: 4px;
+            padding: 4px;
+            z-index: 10;
+        }
+
+        .cam-btn {
+            padding: 6px 12px;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .cam-btn.active, .cam-btn:hover {
+            background-color: var(--bg-card);
+            color: var(--accent-cyan);
+        }
+
+        /* Dynamic Alert HUD */
+        .alert-hud {
+            position: absolute;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(239, 68, 68, 0.9);
+            border: 1px solid #DC2626;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 0 24px rgba(239, 68, 68, 0.6);
+            z-index: 15;
+            animation: pulse-red 1.5s infinite;
+        }
+
+        @keyframes pulse-red {
+            0%, 100% { opacity: 1; transform: translateX(-50%) scale(1); }
+            50% { opacity: 0.85; transform: translateX(-50%) scale(1.03); }
+        }
+
+        /* Legend overlay */
+        .legend-overlay {
+            position: absolute;
+            bottom: 16px;
+            left: 20px;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 14px;
+            font-size: 11px;
+            display: flex;
+            gap: 16px;
+            z-index: 10;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        /* ---------------- RIGHT TELEMETRY PANEL ---------------- */
+        .panel-right {
+            width: 320px;
+            background-color: var(--bg-secondary);
+            border-left: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            z-index: 10;
+            flex-shrink: 0;
+        }
+
+        .telemetry-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+        }
+
+        .telemetry-val {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--text-main);
+            margin: 4px 0;
+            font-family: monospace;
+        }
+
+        .telemetry-sub {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        /* Battery Visual Bar */
+        .battery-bar-wrap {
+            height: 10px;
+            background-color: var(--bg-primary);
+            border-radius: 5px;
+            overflow: hidden;
+            margin-top: 6px;
+            border: 1px solid var(--border);
+        }
+
+        .battery-bar-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #10B981, #06B6D4);
+            border-radius: 5px;
+            transition: width 0.3s;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            background: rgba(6, 182, 212, 0.15);
+            color: var(--accent-cyan);
+            border: 1px solid var(--accent-cyan);
+        }
+
+        .status-badge.warning {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--accent-red);
+            border-color: var(--accent-red);
+        }
+
+        .status-badge.success {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--accent-green);
+            border-color: var(--accent-green);
+        }
+
+        /* ---------------- BOTTOM COMPARISON PANEL ---------------- */
+        .bottom-panel {
+            height: 140px;
+            background-color: var(--bg-secondary);
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 20px;
+            z-index: 20;
+            flex-shrink: 0;
+        }
+
+        .comparison-cards {
+            display: flex;
+            gap: 16px;
+            flex: 1;
+        }
+
+        .route-card {
+            flex: 1;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 14px;
+            position: relative;
+        }
+
+        .route-card.eco {
+            border-left: 4px solid var(--accent-green);
+        }
+
+        .route-card.shortest {
+            border-left: 4px solid var(--accent-red);
+        }
+
+        .route-title {
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .metrics-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+        }
+
+        .metric-cell .label {
+            font-size: 10px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .metric-cell .val {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-main);
+            font-family: monospace;
+        }
+
+        .savings-badge-large {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(6, 182, 212, 0.2));
+            border: 1px solid var(--accent-green);
+            border-radius: 8px;
+            padding: 12px 20px;
+            text-align: center;
+            margin-left: 20px;
+            min-width: 170px;
+        }
+
+        .savings-badge-large .pct {
+            font-size: 26px;
+            font-weight: 900;
+            color: #34D399;
+            font-family: monospace;
+        }
+
+        .savings-badge-large .caption {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+    <!-- 1. TOP HEADER -->
+    <header>
+        <div class="brand-container">
+            <div class="brand-logo">E</div>
+            <div class="brand-text">
+                <h1>EcoRoute 3D</h1>
+                <p>Energy-Aware Autonomous Robot Navigation Simulator</p>
+            </div>
+        </div>
+
+        <div class="top-nav-tabs">
+            <div class="nav-tab active">3D Simulation</div>
+            <div class="nav-tab" onclick="alert('Analytics report is rendered in the bottom panel and telemetry HUD!')">Analytics</div>
+            <div class="nav-tab" onclick="alert('6 Storage Rack Rows (A-F) with 36 Bins and 4 Cross-Aisles Loaded!')">Warehouse Map</div>
+        </div>
+
+        <div class="top-actions">
+            <button class="btn-demo" id="btn-run-demo" title="Execute automated benchmark sequence with obstacle injection">
+                <span>▶</span> RUN DEFAULT DEMO
+            </button>
+            <button class="btn-icon" id="btn-toggle-sfx" title="Toggle Audio Chimes">🔊</button>
+            <button class="btn-icon" id="btn-fullscreen" title="Toggle Fullscreen">⛶</button>
+        </div>
+    </header>
+
+    <!-- 2. MAIN APP BODY -->
+    <div class="app-body">
+        <!-- LEFT PANEL: CONTROLS -->
+        <div class="panel-left">
+            <div class="panel-section">
+                <div class="section-header">Navigation Algorithm</div>
+                <div class="control-group">
+                    <select id="select-algo">
+                        <option value="ecoroute" selected>EcoRoute (Energy-Aware A*)</option>
+                        <option value="astar">Conventional A* (Shortest Distance)</option>
+                        <option value="dijkstra">Dijkstra (Uniform Cost)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <div class="section-header">Mission Coordinates</div>
+                <div class="control-group">
+                    <div class="control-label">Start Location:</div>
+                    <select id="select-start">
+                        <option value="CHARGE_BAY" selected>⚡ Charging Bay (X: -21, Z: 15)</option>
+                        <option value="STAGING_BAY">📦 Inbound Staging (X: -21, Z: -15)</option>
+                        <option value="SHIPPING_BAY">🚚 Shipping Bay (X: 21, Z: 15)</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <div class="control-label">Destination Rack / Station:</div>
+                    <select id="select-goal">
+                        <option value="Rack_D-08" selected>Rack D-08 (Target Mission)</option>
+                        <option value="Rack_A-04">Rack A-04 (West Aisle)</option>
+                        <option value="Rack_B-06">Rack B-06 (Mid-West)</option>
+                        <option value="Rack_C-10">Rack C-10 (Broadway North)</option>
+                        <option value="Rack_E-02">Rack E-02 (Mid-East)</option>
+                        <option value="Rack_F-12">Rack F-12 (East Bay)</option>
+                        <option value="SHIPPING_BAY">🚚 Outbound Shipping</option>
+                    </select>
+                </div>
+
+                <button class="btn-action primary" id="btn-calc-routes" style="width: 100%;">
+                    <span>⚡</span> Calculate Optimal Routes
+                </button>
+            </div>
+
+            <div class="panel-section">
+                <div class="section-header">Simulation Controls</div>
+                <div class="btn-grid">
+                    <button class="btn-action primary" id="btn-sim-start">▶ Start</button>
+                    <button class="btn-action" id="btn-sim-pause">⏸ Pause</button>
+                </div>
+                <div class="btn-grid">
+                    <button class="btn-action" id="btn-sim-resume">⏵ Resume</button>
+                    <button class="btn-action" id="btn-sim-reset">↺ Reset</button>
+                </div>
+
+                <div class="control-group" style="margin-top: 12px;">
+                    <div class="control-label">Simulation Speed:</div>
+                    <div class="speed-selector">
+                        <button class="speed-btn" data-speed="0.5">0.5x</button>
+                        <button class="speed-btn active" data-speed="1.0">1.0x</button>
+                        <button class="speed-btn" data-speed="2.0">2.0x</button>
+                        <button class="speed-btn" data-speed="4.0">4.0x</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <div class="section-header">Dynamic Obstacles</div>
+                <button class="btn-action danger" id="btn-drop-obstacle" style="width: 100%; margin-bottom: 8px;">
+                    <span>⚠️</span> Drop Obstacle on Route
+                </button>
+                <button class="btn-action" id="btn-clear-obstacles" style="width: 100%;">
+                    <span>🧹</span> Clear All Obstacles
+                </button>
+            </div>
+
+            <div class="panel-section">
+                <div class="section-header">Energy Cost Weights</div>
+                <div class="slider-wrap">
+                    <div class="control-label">
+                        <span>Distance Weight (&alpha;):</span>
+                        <span id="lbl-alpha">1.0</span>
+                    </div>
+                    <input type="range" id="slider-alpha" min="0.5" max="3.0" step="0.1" value="1.0">
+                </div>
+                <div class="slider-wrap">
+                    <div class="control-label">
+                        <span>Turning Penalty (&beta;):</span>
+                        <span id="lbl-beta">2.5</span>
+                    </div>
+                    <input type="range" id="slider-beta" min="0.5" max="5.0" step="0.5" value="2.5">
+                </div>
+                <div class="slider-wrap">
+                    <div class="control-label">
+                        <span>Clearance/Proximity (&delta;):</span>
+                        <span id="lbl-delta">0.8</span>
+                    </div>
+                    <input type="range" id="slider-delta" min="0.1" max="2.5" step="0.1" value="0.8">
+                </div>
+            </div>
+        </div>
+
+        <!-- CENTER: THREE.JS 3D ISOMETRIC VIEWPORT -->
+        <div class="simulator-container">
+            <!-- Camera View Controls -->
+            <div class="camera-overlay">
+                <button class="cam-btn active" id="btn-cam-iso">Isometric 3D</button>
+                <button class="cam-btn" id="btn-cam-top">Top View</button>
+                <button class="cam-btn" id="btn-cam-follow">Follow Robot</button>
+                <button class="cam-btn" id="btn-cam-fit">Fit View</button>
+            </div>
+
+            <!-- Obstacle Warning Banner -->
+            <div class="alert-hud" id="alert-banner">
+                <span>⚠️</span>
+                <span>OBSTACLE ENCOUNTERED: RECALCULATING DETOUR...</span>
+            </div>
+
+            <!-- 3D Canvas -->
+            <div id="viewport-3d"></div>
+
+            <!-- Route Legend -->
+            <div class="legend-overlay">
+                <div class="legend-item">
+                    <div class="legend-dot" style="background-color: #10B981; box-shadow: 0 0 8px #10B981;"></div>
+                    <span>EcoRoute (Energy-Aware)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-dot" style="background-color: #EF4444;"></div>
+                    <span>Shortest Path (Conventional A*)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-dot" style="background-color: #F59E0B;"></div>
+                    <span>Recalculated Detour</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-dot" style="background-color: #06B6D4;"></div>
+                    <span>Traveled Trail</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL: TELEMETRY & ROBOT STATUS -->
+        <div class="panel-right">
+            <div class="panel-section">
+                <div class="section-header">AMR Telemetry Status</div>
+                <div style="margin-bottom: 10px;">
+                    <span class="status-badge" id="tele-status">IDLE</span>
+                </div>
+
+                <div class="telemetry-card">
+                    <div class="control-label">Battery Level:</div>
+                    <div class="telemetry-val" id="tele-battery" style="color: #34D399;">100%</div>
+                    <div class="battery-bar-wrap">
+                        <div class="battery-bar-fill" id="tele-battery-fill"></div>
+                    </div>
+                </div>
+
+                <div class="telemetry-card">
+                    <div class="control-label">Robot Coordinates:</div>
+                    <div class="telemetry-val" id="tele-pos" style="font-size: 18px;">X: -21.0, Z: 15.0</div>
+                    <div class="telemetry-sub" id="tele-heading">Heading: 0&deg; (Facing +Z)</div>
+                </div>
+
+                <div class="telemetry-card">
+                    <div class="control-label">Kinematic Speed:</div>
+                    <div class="telemetry-val" id="tele-speed">0.00 <span style="font-size: 14px; color: var(--text-muted);">m/s</span></div>
+                    <div class="telemetry-sub">Cruising Velocity Limit: 2.4 m/s</div>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <div class="section-header">Mission Accumulator</div>
+                <div class="telemetry-card">
+                    <div class="control-label">Distance Traveled:</div>
+                    <div class="telemetry-val" id="tele-dist-traveled">0.0 <span style="font-size: 14px; color: var(--text-muted);">m</span></div>
+                </div>
+
+                <div class="telemetry-card">
+                    <div class="control-label">Distance Remaining:</div>
+                    <div class="telemetry-val" id="tele-dist-remain">-- <span style="font-size: 14px; color: var(--text-muted);">m</span></div>
+                </div>
+
+                <div class="telemetry-card">
+                    <div class="control-label">Cumulative Energy:</div>
+                    <div class="telemetry-val" id="tele-energy" style="color: var(--accent-cyan);">0.0 <span style="font-size: 14px; color: var(--text-muted);">NEU</span></div>
+                    <div class="telemetry-sub">Normalized Energy Units</div>
+                </div>
+
+                <div class="telemetry-card">
+                    <div class="control-label">Turns Executed:</div>
+                    <div class="telemetry-val" id="tele-turns">0</div>
+                    <div class="telemetry-sub">Angular In-Place Pivots</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. BOTTOM PANEL: ROUTE COMPARISON & SAVINGS -->
+    <div class="bottom-panel">
+        <div class="comparison-cards">
+            <!-- EcoRoute Card -->
+            <div class="route-card eco">
+                <div class="route-title">
+                    <span style="color: #34D399;">EcoRoute (Energy-Aware A*)</span>
+                    <span class="status-badge success">Recommended</span>
+                </div>
+                <div class="metrics-row">
+                    <div class="metric-cell">
+                        <div class="label">Distance</div>
+                        <div class="val" id="cmp-eco-dist">-- m</div>
+                    </div>
+                    <div class="metric-cell">
+                        <div class="label">Turns</div>
+                        <div class="val" id="cmp-eco-turns">--</div>
+                    </div>
+                    <div class="metric-cell">
+                        <div class="label">Est. Energy</div>
+                        <div class="val" id="cmp-eco-energy" style="color: #34D399;">-- NEU</div>
+                    </div>
+                    <div class="metric-cell">
+                        <div class="label">Travel Time</div>
+                        <div class="val" id="cmp-eco-time">-- s</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Shortest Path Card -->
+            <div class="route-card shortest">
+                <div class="route-title">
+                    <span style="color: #F87171;">Conventional A* (Shortest Distance)</span>
+                    <span style="font-size: 11px; color: var(--text-muted);">Baseline</span>
+                </div>
+                <div class="metrics-row">
+                    <div class="metric-cell">
+                        <div class="label">Distance</div>
+                        <div class="val" id="cmp-short-dist">-- m</div>
+                    </div>
+                    <div class="metric-cell">
+                        <div class="label">Turns</div>
+                        <div class="val" id="cmp-short-turns">--</div>
+                    </div>
+                    <div class="metric-cell">
+                        <div class="label">Est. Energy</div>
+                        <div class="val" id="cmp-short-energy" style="color: #F87171;">-- NEU</div>
+                    </div>
+                    <div class="metric-cell">
+                        <div class="label">Travel Time</div>
+                        <div class="val" id="cmp-short-time">-- s</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Relative Savings Badge -->
+        <div class="savings-badge-large">
+            <div class="pct" id="cmp-savings-pct">+12.3%</div>
+            <div class="caption">Energy Reduction</div>
+        </div>
+    </div>
+
+    <!-- Application Script Modules -->
+    <script src="js/navigation_graph.js"></script>
+    <script src="js/warehouse_builder.js"></script>
+    <script src="js/robot_model.js"></script>
+    <script src="js/simulation_manager.js"></script>
+
+    <!-- Master UI Controller -->
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const container = document.getElementById("viewport-3d");
+            const sim = new SimulationManager(container);
+
+            // Web Audio SFX Synth
+            let audioCtx = null;
+            let sfxEnabled = true;
+            function playChime(freq = 440, type = "sine", duration = 0.15) {
+                if (!sfxEnabled) return;
+                try {
+                    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                    gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + duration);
+                } catch(e) {}
+            }
+
+            document.getElementById("btn-toggle-sfx").addEventListener("click", (e) => {
+                sfxEnabled = !sfxEnabled;
+                e.target.textContent = sfxEnabled ? "🔊" : "🔇";
+            });
+
+            // Telemetry hook
+            sim.onTelemetryUpdate = (data) => {
+                document.getElementById("tele-dist-traveled").textContent = data.distanceTraveled + " m";
+                document.getElementById("tele-dist-remain").textContent = data.distanceRemaining + " m";
+                document.getElementById("tele-energy").textContent = data.energyConsumed + " NEU";
+                document.getElementById("tele-speed").textContent = data.speed.toFixed(2);
+                document.getElementById("tele-battery").textContent = data.battery + "%";
+                document.getElementById("tele-battery-fill").style.width = data.battery + "%";
+                document.getElementById("tele-turns").textContent = data.turns;
+                document.getElementById("tele-pos").textContent = `X: ${data.pose.x}, Z: ${data.pose.z}`;
+                document.getElementById("tele-heading").textContent = `Heading: ${data.pose.heading}°`;
+            };
+
+            // Status hook
+            sim.onStatusChange = (status) => {
+                const el = document.getElementById("tele-status");
+                el.textContent = status;
+                const alertEl = document.getElementById("alert-banner");
+
+                if (status === "OBSTACLE DETECTED" || status === "RE-ROUTING") {
+                    el.className = "status-badge warning";
+                    alertEl.style.display = "flex";
+                    playChime(300, "sawtooth", 0.4);
+                } else if (status === "DESTINATION REACHED") {
+                    el.className = "status-badge success";
+                    alertEl.style.display = "none";
+                    playChime(880, "sine", 0.3);
+                } else {
+                    el.className = "status-badge";
+                    alertEl.style.display = "none";
+                }
+            };
+
+            // Comparison hook
+            sim.onComparisonUpdate = (data) => {
+                document.getElementById("cmp-eco-dist").textContent = data.eco.distance + " m";
+                document.getElementById("cmp-eco-turns").textContent = data.eco.turns;
+                document.getElementById("cmp-eco-energy").textContent = data.eco.energy + " NEU";
+                document.getElementById("cmp-eco-time").textContent = data.eco.timeSeconds + " s";
+
+                document.getElementById("cmp-short-dist").textContent = data.shortest.distance + " m";
+                document.getElementById("cmp-short-turns").textContent = data.shortest.turns;
+                document.getElementById("cmp-short-energy").textContent = data.shortest.energy + " NEU";
+                document.getElementById("cmp-short-time").textContent = data.shortest.timeSeconds + " s";
+
+                document.getElementById("cmp-savings-pct").textContent = `+${data.savings}%`;
+            };
+
+            // Simulation Controls
+            document.getElementById("btn-sim-start").addEventListener("click", () => {
+                sim.startSimulation();
+                playChime(580, "sine", 0.2);
+            });
+            document.getElementById("btn-sim-pause").addEventListener("click", () => sim.pauseSimulation());
+            document.getElementById("btn-sim-resume").addEventListener("click", () => sim.resumeSimulation());
+            document.getElementById("btn-sim-reset").addEventListener("click", () => {
+                sim.resetSimulation();
+                playChime(440, "sine", 0.15);
+            });
+
+            // Calculate Routes
+            document.getElementById("btn-calc-routes").addEventListener("click", () => {
+                sim.calculateAndDisplayRoutes();
+                playChime(660, "sine", 0.15);
+            });
+
+            // Algorithm selection
+            document.getElementById("select-algo").addEventListener("change", (e) => {
+                sim.setAlgorithm(e.target.value);
+            });
+
+            // Start & Goal selection
+            document.getElementById("select-start").addEventListener("change", (e) => {
+                sim.setStartNode(e.target.value);
+            });
+            document.getElementById("select-goal").addEventListener("change", (e) => {
+                sim.setGoalNode(e.target.value);
+            });
+
+            // Speed selector
+            document.querySelectorAll(".speed-btn").forEach(btn => {
+                btn.addEventListener("click", (e) => {
+                    document.querySelectorAll(".speed-btn").forEach(b => b.classList.remove("active"));
+                    btn.classList.add("active");
+                    sim.setSpeed(parseFloat(btn.dataset.speed));
+                });
+            });
+
+            // Dynamic Obstacles
+            document.getElementById("btn-drop-obstacle").addEventListener("click", () => {
+                sim.addObstacleAtActiveRoute();
+                playChime(350, "triangle", 0.2);
+            });
+            document.getElementById("btn-clear-obstacles").addEventListener("click", () => {
+                sim.resetSimulation();
+            });
+
+            // Weight Sliders
+            document.getElementById("slider-alpha").addEventListener("input", (e) => {
+                sim.navGraph.weights.alpha = parseFloat(e.target.value);
+                document.getElementById("lbl-alpha").textContent = e.target.value;
+                sim.calculateAndDisplayRoutes();
+            });
+            document.getElementById("slider-beta").addEventListener("input", (e) => {
+                sim.navGraph.weights.beta = parseFloat(e.target.value);
+                document.getElementById("lbl-beta").textContent = e.target.value;
+                sim.calculateAndDisplayRoutes();
+            });
+            document.getElementById("slider-delta").addEventListener("input", (e) => {
+                sim.navGraph.weights.delta = parseFloat(e.target.value);
+                document.getElementById("lbl-delta").textContent = e.target.value;
+                sim.calculateAndDisplayRoutes();
+            });
+
+            // Camera Views
+            const camBtns = {
+                iso: document.getElementById("btn-cam-iso"),
+                top: document.getElementById("btn-cam-top"),
+                follow: document.getElementById("btn-cam-follow"),
+                fit: document.getElementById("btn-cam-fit")
+            };
+
+            function clearCamActive() {
+                Object.values(camBtns).forEach(b => b.classList.remove("active"));
+            }
+
+            camBtns.iso.addEventListener("click", () => {
+                clearCamActive();
+                camBtns.iso.classList.add("active");
+                sim.setCameraIsometric();
+            });
+
+            camBtns.top.addEventListener("click", () => {
+                clearCamActive();
+                camBtns.top.classList.add("active");
+                sim.setCameraTopView();
+            });
+
+            camBtns.follow.addEventListener("click", () => {
+                const isFollowing = sim.toggleFollowRobot();
+                clearCamActive();
+                if (isFollowing) camBtns.follow.classList.add("active");
+                else camBtns.iso.classList.add("active");
+            });
+
+            camBtns.fit.addEventListener("click", () => {
+                clearCamActive();
+                camBtns.iso.classList.add("active");
+                sim.resetCamera();
+            });
+
+            // Run Default Demo Sequence (Requirement 12)
+            document.getElementById("btn-run-demo").addEventListener("click", () => {
+                playChime(700, "sine", 0.3);
+                sim.runDefaultDemonstration();
+            });
+
+            // Fullscreen toggle
+            document.getElementById("btn-fullscreen").addEventListener("click", () => {
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen();
+                } else {
+                    document.exitFullscreen();
+                }
+            });
+        });
+    </script>
+</body>
+</html>

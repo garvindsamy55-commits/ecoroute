@@ -1,5 +1,5 @@
 {
   "framework": null,
-  "buildCommand": "mkdir -p dist && cp index.html dist/ && cp -r js assets dist/",
-  "outputDirectory": "dist"
+  "buildCommand": "",
+  "outputDirectory": "."
 }
